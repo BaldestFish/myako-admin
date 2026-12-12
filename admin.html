@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>myako · управление</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--line:1px solid #2c2c2c;--muted:#aaa;--motion:cubic-bezier(.22,1,.36,1)}
+body{margin:0;background:#000000;color:#fff;font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{width:min(100%,420px);margin:auto;padding:max(12px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom))}
+header,section,article,dialog{background:#161616;border:var(--line);border-radius:18px;padding:15px}
+header,h2,.row,button,article span{display:flex;align-items:center;gap:9px}
+header{padding:6px 8px 6px 14px;gap:6px}
+h1,h2,p{margin:0}h1{font-size:26px;letter-spacing:-1.3px}h2{font-size:18px;letter-spacing:-.4px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cat{width:30px;height:30px}
+small,p,label,article span{color:var(--muted);font-size:13px}
+header small{margin-right:auto;margin-left:3px}
+button,input{font:inherit;color:inherit;background:#232323;border:var(--line);border-radius:12px;padding:0 12px;min-height:44px}
+button{cursor:pointer;justify-content:center;font-weight:600;transition:transform .2s var(--motion),background .2s}
+button:active{transform:scale(.965);background:#333}button:disabled{opacity:.45;cursor:default}
+header button,.service button{width:44px;background:transparent;border:none}
+:focus-visible{outline:2px solid #aaa}
+#notice{padding:10px 3px;overflow-wrap:anywhere}
+.error{color:#ffa89e}
+#tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+article{padding:13px 14px}
+article span{gap:7px}article svg{width:17px;height:17px}
+article b{display:block;font-size:26px;letter-spacing:-.8px;margin-top:8px;overflow-wrap:anywhere}
+article b.long{font-size:18px}
+section{margin-top:14px}
+.row{font-variant-numeric:tabular-nums}
+.meter{margin:14px 0;font:13px monospace}
+.meter span{width:34px}.meter b{width:54px;text-align:right;font-weight:400}
+.track{height:6px;flex:1;background:#313131;border-radius:4px;overflow:hidden}
+.track i{display:block;background:#eae8e3;width:0;height:100%;transition:width .5s var(--motion)}
+.service,.file{border-top:var(--line);min-height:46px}
+.service:last-child{margin-bottom:-8px}
+.service i{width:7px;height:7px;border-radius:50%;background:#888}
+.active i{background:#98d6a5}.failed i,.inactive i{background:#ef988f}
+.row small,h2 small{margin-left:auto;font-weight:400;letter-spacing:0;white-space:nowrap}
+#files{margin:13px 0;max-height:240px;overflow:auto}
+.file span{font:13px monospace;overflow-wrap:anywhere}
+.file svg{color:#aaa;width:17px}
+#choose,input{width:100%}input{margin:6px 0 12px;background:#0d0d0d;font-size:16px}
+dialog{width:min(92%,390px);color:white;overflow-wrap:anywhere}
+dialog::backdrop{background:#000b;backdrop-filter:blur(5px)}
+dialog h2,dialog p{margin-bottom:14px}
+dialog button{flex:1}
+@keyframes reveal{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:no-preference){
+header,article,section,dialog[open]{animation:reveal .38s var(--motion) backwards}
+section{animation-delay:60ms}section+section{animation-delay:120ms}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}button:active{transform:none}}
+</style>
+</head>
+<body>
+<svg style="display:none" aria-hidden="true">
+<symbol id="cat" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M2 3Q2 1 4 2L12 8Q16 7 20 8L28 2Q30 1 30 3L29 16Q32 26 16 30Q0 26 3 16Z"/><path stroke="#161616" stroke-width="2.8" d="m8 17 4 2m12-2-4 2m-5 4h2"/></symbol>
+<symbol id="refresh" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M9 13h6m-6 4h4"/></symbol>
+</svg>
+<main>
+<header>
+<svg class="cat"><use href="#cat"/></svg><h1>myako</h1><small>admin</small>
+<button id="reload" aria-label="обновить"><svg><use href="#refresh"/></svg></button>
+<button id="settings" aria-label="настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m10 2 4 0 .7 3 2 .9 2.8-1 2 3.5-2.2 2.1v3l2.2 2.1-2 3.5-2.8-1-2 .9-.7 3h-4l-.7-3-2-.9-2.8 1-2-3.5 2.2-2.1v-3L2.5 8.4l2-3.5 2.8 1 2-.9z"/></svg></button>
+</header>
+<p id="notice" role="status">проверка доступа…</p>
+<div id="content" hidden>
+<div id="tiles">
+<article><span><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M2 20v-1a7 5 0 0 1 14 0v1zm14-15a3 3 0 0 1 0 6m2 4q4 1 4 5"/></svg>юзеры</span><b id="users"></b></article>
+<article><span><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="5"/><path d="m12 11 9-9m-5 5 3 3m0-6 3 3"/></svg>активные ключи</span><b id="active"></b></article>
+<article><span><svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="8"/><path d="M9 2h6m-3 0v4m0 8 3-4"/></svg>пробники</span><b id="trials"></b><small id="trialNote" hidden>нет записей в базе</small></article>
+<article><span><svg viewBox="0 0 24 24"><path d="M20 9V6H5a2 2 0 0 1 0-4h12v4M3 4v15q0 2 2 2h15v-5m1-6h-6a3 3 0 0 0 0 6h6z"/></svg>выручка</span><b id="revenue"></b></article>
+</div>
+<section>
+<h2><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h1m-1 11h1"/></svg>poland-01</h2>
+<div id="meters"></div><div id="services"></div>
+</section>
+<section>
+<h2><svg viewBox="0 0 24 24"><path d="M2 5h8l2 3h10v12H2z"/></svg>файлы проекта<small id="count"></small></h2>
+<div id="files"></div>
+<input type="file" id="picker" hidden>
+<button id="choose"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v6h18v-6"/></svg>загрузить файл на сервер</button>
+</section>
+</div>
+</main>
+<dialog id="prefs"><form id="config">
+<h2>настройки</h2>
+<label for="url">адрес api сервера</label>
+<input id="url" type="url" placeholder="https://vpn.example.org" autocomplete="off" autocapitalize="off">
+<p>укажи только свой сервер. он получит подписанные данные telegram. оставь пустым для текущего сайта.</p>
+<div class="row"><button type="button" id="cancel">отмена</button><button>сохранить</button></div>
+</form></dialog>
+<dialog id="ask"><form method="dialog"><h2 id="question"></h2><p id="detail"></p>
+<div class="row"><button value="no" autofocus>отмена</button><button id="yes" value="yes"></button></div>
+</form></dialog>
+<script>
+const $ = id => document.getElementById(id);
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+const storageKey = 'myako.admin.api';
+let base = '', busy = false;
+function server(value) {
+  const url = new URL(value || location.origin);
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
+    throw Error('укажи https-адрес сервера');
+  return url.href.replace(/\/+$/, '');
+}
+try { base = server(localStorage.getItem(storageKey)); } catch {}
+function notice(message, error=false) {
+  $('notice').textContent = message;
+  $('notice').classList.toggle('error', error);
+}
+async function api(path, method='GET', body) {
+  if (!tg?.initData) throw Error('открой панель через telegram');
+  let res;
+  try {
+    res = await fetch(server(base) + '/api/' + path, {
+      method, body, headers:{'X-Telegram-Init-Data':tg.initData},
+      redirect:'error', credentials:'omit', cache:'no-store', signal:AbortSignal.timeout(45000)
+    });
+  } catch { throw Error('нет ответа от api. проверь адрес и соединение'); }
+  const data = await res.json().catch(()=>null);
+  if (res.status===403 && method==='GET') {
+    $('content').hidden = true;
+    throw Error('нет доступа или сессия истекла. открой панель заново');
+  }
+  if (!res.ok || data===null) throw Error(typeof data?.detail==='string' ? data.detail : 'ошибка api · '+res.status);
+  return data;
+}
+function row(parent, cls, markup) {
+  const el = document.createElement('div');
+  el.className = 'row '+cls;
+  el.innerHTML = markup;
+  $(parent).append(el);
+  return el;
+}
+function render({stats,load,services}) {
+  for (const key of ['users','active','trials']) $(key).textContent = stats[key].toLocaleString('ru');
+  $('trialNote').hidden = stats.trials !== 0;
+  const money = Object.entries(stats.revenue).map(([unit,value])=>value.replace('.',',')+' '+unit.toLowerCase()).join(' · ') || '0 usdt';
+  $('revenue').textContent = money;
+  $('revenue').classList.toggle('long',money.length>9);
+  $('meters').replaceChildren();
+  for (const [name,n] of Object.entries(load)) {
+    const el = row('meters','meter','<span></span><div class="track"><i></i></div><b></b>');
+    el.firstChild.textContent = name;
+    el.querySelector('i').style.width = n+'%';
+    el.lastChild.textContent = n+'%';
+  }
+  $('services').replaceChildren();
+  const labels = {active:'работает',inactive:'отключена',failed:'ошибка',activating:'запуск',deactivating:'остановка'};
+  for (const [name,state] of Object.entries(services)) {
+    const el = row('services','service '+state,'<i></i><span></span><small></small><button><svg><use href="#refresh"/></svg></button>');
+    el.children[1].textContent = name;
+    el.children[2].textContent = labels[state] || 'нет данных';
+    el.lastChild.setAttribute('aria-label','перезапустить '+name);
+    el.lastChild.onclick = ()=>confirmAction('перезапустить '+name+'?', 'возможен короткий перерыв в работе.', 'перезапустить', async()=>{
+      await api('restart/'+encodeURIComponent(name),'POST');
+      return name+' · перезапущена';
+    });
+  }
+  $('content').hidden = false;
+}
+function renderFiles(list) {
+  $('files').replaceChildren();
+  $('count').textContent = list.length;
+  for (const file of list) {
+    const el = row('files','file','<svg><use href="#file"/></svg><span></span><small></small>');
+    el.children[1].textContent = file.name;
+    el.lastChild.textContent = file.size<1024 ? file.size+' б' : Math.ceil(file.size/1024)+' кб';
+  }
+}
+async function refresh(action) {
+  if (busy) return;
+  busy = true;
+  const controls = document.querySelectorAll('main button');
+  controls.forEach(b=>b.disabled=true);
+  let result = '';
+  try {
+    if (action) {
+      notice('выполняется…');
+      result = await action();
+      tg?.HapticFeedback?.notificationOccurred('success');
+    }
+    notice('обновление…');
+    render(await api('dashboard'));
+    try { renderFiles(await api('files')); }
+    catch (e) {
+      renderFiles([]);
+      $('count').textContent = 'ошибка';
+      $('files').textContent = e.message;
+      notice([result,'список файлов недоступен',e.message].filter(Boolean).join(' · '),true);
+      return;
+    }
+    notice(result || 'обновлено в '+new Date().toLocaleTimeString('ru'));
+  } catch (e) {
+    const warning = $('content').hidden ? '' : 'данные могут быть устаревшими';
+    notice([result,e.message,warning].filter(Boolean).join(' · '),true);
+    tg?.HapticFeedback?.notificationOccurred('error');
+  } finally {
+    busy = false;
+    controls.forEach(b=>b.disabled=false);
+    if (action) $('notice').scrollIntoView({block:'nearest'});
+  }
+}
+function confirmAction(title,text,label,action) {
+  if (busy) return;
+  const dialog = $('ask');
+  $('question').textContent = title;
+  $('detail').textContent = text;
+  $('yes').textContent = label;
+  dialog.returnValue = '';
+  dialog.onclose = ()=>{ if (dialog.returnValue==='yes') refresh(action); };
+  dialog.showModal();
+}
+$('choose').onclick = ()=>$('picker').click();
+$('picker').onchange = e=>{
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  confirmAction('загрузить '+file.name+'?', 'если файл уже есть, его предыдущая версия сохранится в .bak. лимит 10 мб.', 'загрузить',async()=>{
+    const form = new FormData();
+    form.append('file',file);
+    const data = await api('upload','POST',form);
+    return data.backup ? 'обновлено · копия '+data.backup : 'загружено · '+data.name;
+  });
+};
+$('settings').onclick = ()=>{
+  $('url').value = base || location.origin;
+  $('prefs').showModal();
+};
+$('cancel').onclick = ()=>$('prefs').close();
+$('url').oninput = ()=>$('url').setCustomValidity('');
+$('config').onsubmit = e=>{
+  e.preventDefault();
+  try {
+    const value = server($('url').value.trim());
+    localStorage.setItem(storageKey,value);
+    base = value;
+  } catch {
+    $('url').setCustomValidity('проверь https-адрес и доступ к хранилищу');
+    $('url').reportValidity();
+    return;
+  }
+  $('prefs').close();
+  $('content').hidden = true;
+  refresh();
+};
+$('reload').onclick = ()=>refresh();
+document.addEventListener('click',e=>{
+  if (e.target.closest('button')) tg?.HapticFeedback?.impactOccurred('light');
+});
+refresh();
+</script>
+</body>
+</html>
